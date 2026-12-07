@@ -31,6 +31,13 @@
 			"premise": "data06-in.ttl",
 			"query": "data06-out.nq"
 		}, {
+			"name": "data07",
+			"desription": "testing setting base from outside",
+			"@type": "PositiveEntailment",
+			"premise": "data07-in.ttl",
+			"query": "data07-out.nq",
+			"base": "http://example.com/"
+		}, {
 			"name": "data27",
 			"desription": "",
 			"@type": ["PositiveEntailment", "DatasetTest"],

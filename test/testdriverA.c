@@ -11,12 +11,15 @@ const char* datafile = NULL;
 const char* outfile = NULL;
 bool expect = true;
 bool use_trig = false;
+const char* baseiri = NULL;
+
 
 static int parse_args(int argc, char *argv[]);
 static TripleStream* generate_input_graph_from_trig(const char*);
 static TripleStream* generate_input_graph_from_ttl(const char*);
 static TripleStream* generate_test_graph(const char* filepath);
 static char* load_input_into_memory(const char* filepath);
+static bool register_prefix(const char* optarg);
 
 int main(int argc, char *argv[]){
 	bool are_same_graphs;
@@ -77,6 +80,10 @@ static TripleStream* generate_input_graph_from_ttl(const char* filepath){
 	char* input = load_input_into_memory(filepath);
 	if (input == NULL) return NULL;
 	ret = new_TripleStream();
+	if(baseiri != NULL){
+		fprintf(stderr, "setting baseiri\n");
+		config = TTLConfig_set_baseiri(config, baseiri);
+	}
 	err = parse_ttl(input, (TripleHandler*) append_TripleStream, ret, config);
 	free(input);
 	return ret;
@@ -91,10 +98,12 @@ static TripleStream* generate_test_graph(const char* filepath){
 }
 
 static struct option parse_options[] = {
-	{"premise", required_argument, NULL, 'p'},
+	{"premise", required_argument, NULL, 'i'},
 	{"out", required_argument, NULL, 'o'},
 	{"expected-failure", no_argument, NULL, 'f'},
 	{"use-trig", no_argument, NULL, 'x'},
+	{"base", required_argument, NULL, 'b'},
+	{"prefix", required_argument, NULL, 'p'},
         {NULL, 0, NULL, 0}
 };
 
@@ -114,11 +123,21 @@ static int parse_args(int argc, char *argv[]){
 			case 'f':
 				expect = false;
 				break;
-			case 'p':
+			case 'i':
 				datafile = optarg;
 				break;
 			case 'o':
 				outfile = optarg;
+				break;
+			case 'b':
+				baseiri = optarg;
+				break;
+			case 'p':
+				fprintf(stderr, "prefix not implemented\n");
+				err = 1;
+				/*if(!register_prefix(optarg)){
+					err = 1;
+				}*/
 				break;
 			default:
 				fprintf(stderr, "unrecognized argument %c\n", c);
@@ -127,6 +146,26 @@ static int parse_args(int argc, char *argv[]){
 		}
 	}
 	return err;
+}
+
+
+static bool register_prefix(const char* optarg){
+	/*
+	const char* tmp;
+	tmp = strchr(optarg, '=');
+	if(tmp == NULL){
+		fprintf(stderr, "prefix argument not valid"
+				"(expects '='): %s\n", optarg);
+		return false;
+	}
+	prefix_label = optarg;
+	prefix_label_l = tmp - optarg;
+	prefix_iri = tmp + 1;
+	prefix_iri_l = strlen(prefix_iri);
+	fprintf(stderr, "Found prefix %.*s: <%s>\n", prefix_label_l,
+						prefix_label, prefix_iri);
+	return true;
+	*/
 }
 
 

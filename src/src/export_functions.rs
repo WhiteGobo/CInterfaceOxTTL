@@ -34,11 +34,26 @@ pub extern "C" fn free_TTLConfig(config: *mut TTLConfig){
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn TTLConfig_set_baseiri(config: *mut TTLConfig, _iri: *const c_char) -> *mut TTLConfig
+pub extern "C" fn TTLConfig_set_baseiri(mut config: *mut TTLConfig, iric: *const c_char) -> *mut TTLConfig
 {
     if config.is_null() {
+        let x = TTLConfig::new();
+        let mybox = Box::new(x);
+        config = Box::into_raw(mybox);
+    }
+    if iric.is_null() {
+        eprintln!("resetting base iri not implemented");
         return ptr::null_mut();
     }
+    let iri_cstr = unsafe {CStr::from_ptr(iric)};
+    let iri = match iri_cstr.to_str(){
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ptr::null_mut();
+        },
+    };
+    unsafe{(*config).set_base_iri(iri);}
     config
 }
 
