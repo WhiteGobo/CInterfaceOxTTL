@@ -1,11 +1,13 @@
 use std::io::Error;
 use std::str::Utf8Error;
+use std::num::ParseIntError;
 use oxrdf::IriParseError;
 use std::fmt;
 pub enum GenTermError {
     Error(Error),
     Utf8Error(Utf8Error),
     IriParseError(IriParseError),
+    ParseIntError(ParseIntError),
 }
 
 impl fmt::Display for GenTermError {
@@ -14,6 +16,7 @@ impl fmt::Display for GenTermError {
             GenTermError::Error(e) => e.fmt(f),
             GenTermError::Utf8Error(e) => e.fmt(f),
             GenTermError::IriParseError(e) => e.fmt(f),
+            GenTermError::ParseIntError(e) => e.fmt(f),
         }
     }
 }
@@ -30,5 +33,10 @@ impl From<Utf8Error> for GenTermError {
 impl From<IriParseError> for GenTermError {
     fn from(value: IriParseError) -> Self {
         GenTermError::IriParseError(value)
+    }
+}
+impl From<ParseIntError> for GenTermError {
+    fn from(value: ParseIntError) -> Self {
+        GenTermError::ParseIntError(value)
     }
 }

@@ -1,6 +1,7 @@
 use oxrdf::{GraphNameRef, LiteralRef, NamedNodeRef, TermRef, NamedOrBlankNodeRef, BlankNodeRef, BlankNode, GraphName, NamedOrBlankNode, Term, Literal, NamedNode};
 use std::ffi::{c_char, CStr};
 use crate::error::GenTermError;
+use std::io::Error;
 
 
 
@@ -59,6 +60,20 @@ fn generate_lang_literal(
     Ok(ret)
 }
 
+
+fn transform_unicode_to_utf8(value: [u8; 4]) -> Result<String, GenTermError> {
+    let value_str = match str::from_utf8(&value){
+        Ok(x) => x,
+        Err(e) => {return Err(e.into());},
+    };
+    let value_int = match u16::from_str_radix(value_str, 16){
+        Ok(x) => x,
+        Err(e) => {return Err(e.into());},
+    };
+    Ok(String::from_utf16_lossy(&[value_int]))
+}
+
+
 fn transform_n3_to_ox(value: *const c_char) -> Result<Vec<u8>, GenTermError> {
     use std::cmp::min;
     let mut qq: Vec<u8> = Vec::new();
@@ -67,28 +82,40 @@ fn transform_n3_to_ox(value: *const c_char) -> Result<Vec<u8>, GenTermError> {
         Err(e) => {return Err(e.into());},
     };
     let mut i: usize = 0;
-    while let Some(x) = val_bytes.get(i..min(i+3, val_bytes.len())) {
+    while let Some(x) = val_bytes.get(i..min(i+2, val_bytes.len())) {
         match x {
-            [b'\\', b'\\', b'u'] => {
-                i+=2;
-                qq.extend(b"\\\\u");
+            //TODO missing \UXXXXXXXX
+            [b'\\', b'u'] => {
+                let symbol = match val_bytes.get(i+2..i+6) {
+                    Some([a, b, c, d]) => {
+                        transform_unicode_to_utf8([*a, *b, *c, *d])
+                    },
+                    Some(_) | None => {
+                        return Err(GenTermError::other("invalid \\uXXXX"));
+                    },
+                };
+                match symbol {
+                    Ok(sym) => {qq.extend(sym.as_bytes());},
+                    Err(e) => {return Err(e);},
+                }
+                i+=5;
             },
-            [b'\\', b'\\', _] | [b'\\', b'\\'] => {
+            [b'\\', b'\\'] => {
                 i+=1; qq.push(b'\\');
             },
-            [b'\\', b'n', _] | [b'\\', b'n'] => {
+            [b'\\', b'n'] => {
                 i+=1; qq.push(b'\n');
             },
-            [b'\\', b't', _] | [b'\\', b't'] => {
+            [b'\\', b't'] => {
                 i+=1; qq.push(b'\t');
             },
-            [b'\\', b'\'', _] | [b'\\', b'\''] => {
+            [b'\\', b'\''] => {
                 i+=1; qq.push(b'\'');
             },
-            [b'\\', b'\"', _] | [b'\\', b'\"'] => {
+            [b'\\', b'\"'] => {
                 i+=1; qq.push(b'\"');
             },
-            [a, _, _] | [a, _] | [a] => {
+            [a, _] | [a] => {
                 qq.push(*a);
             },
             _ => {break;},
