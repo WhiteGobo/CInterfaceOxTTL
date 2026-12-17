@@ -20,6 +20,13 @@ static TripleStream* generate_input_graph_from_ttl(const char*);
 static TripleStream* generate_test_graph(const char* filepath);
 static char* load_input_into_memory(const char* filepath);
 static bool register_prefix(const char* optarg);
+static int8_t wrapper_append_TripleStream(
+                const char* subject, uint8_t subject_type,
+                const char* predicate,
+                const char* object, const char* object_suffix,
+                uint8_t object_type,
+                const char* graphid, uint8_t graph_type,
+                void* user);
 
 int main(int argc, char *argv[]){
 	bool are_same_graphs;
@@ -62,18 +69,20 @@ int main(int argc, char *argv[]){
 }
 
 static TripleStream* generate_input_graph_from_trig(const char* filepath){
+	fprintf(stderr, "Start generating graph from trig\n");
 	int err;
 	TripleStream* ret;
 	TrigConfig* config = NULL;
 	char* input = load_input_into_memory(filepath);
 	if (input == NULL) return NULL;
 	ret = new_TripleStream();
-	err = parse_trig(input, (TripleHandler*) append_TripleStream, ret, config);
+	err = parse_trig(input, wrapper_append_TripleStream, ret, config);
 	free(input);
 	return ret;
 }
 
 static TripleStream* generate_input_graph_from_ttl(const char* filepath){
+	fprintf(stderr, "Start generating graph from turtle\n");
 	int err;
 	TripleStream* ret;
 	TTLConfig* config = NULL;
@@ -84,16 +93,17 @@ static TripleStream* generate_input_graph_from_ttl(const char* filepath){
 		fprintf(stderr, "setting baseiri\n");
 		config = TTLConfig_set_baseiri(config, baseiri);
 	}
-	err = parse_ttl(input, (TripleHandler*) append_TripleStream, ret, config);
+	err = parse_ttl(input, wrapper_append_TripleStream, ret, config);
 	free(input);
 	return ret;
 }
 
 static TripleStream* generate_test_graph(const char* filepath){
+	fprintf(stderr, "start genearting test graph\n");
 	int err;
 	TripleStream* ret = new_TripleStream();
 	err = nquads_parse_file(filepath,
-			(TripleHandler*) append_TripleStream, ret);
+			wrapper_append_TripleStream, ret);
 	return ret;
 }
 
@@ -187,4 +197,19 @@ static char* load_input_into_memory(const char* filepath){
 	ret[fsize] = 0;
 	fclose(f);
 	return ret;
+}
+
+static int8_t wrapper_append_TripleStream(
+                const char* subject, uint8_t subject_type,
+                const char* predicate,
+                const char* object, const char* object_suffix,
+                uint8_t object_type,
+                const char* graphid, uint8_t graph_type,
+                void* user)
+{
+	TripleStream* trst = (TripleStream*) user;
+	fprintf(stderr, "triple object value: %s\n", object);
+	return append_TripleStream(subject, subject_type, predicate,
+			object, object_suffix,
+			object_type, graphid, graph_type, trst);
 }

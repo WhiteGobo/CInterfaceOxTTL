@@ -43,6 +43,12 @@
 			"@type": ["PositiveEntailment", "DatasetTest"],
 			"premise": "data27-in.trig",
 			"query": "data27-out.nq"
+		}, {
+			"name": "datajs12",
+			"desription": "",
+			"@type": ["PositiveEntailment"],
+			"premise": "datajs12-in.ttl",
+			"query": "datajs12-out.nq"
 		}
 	]
 }
