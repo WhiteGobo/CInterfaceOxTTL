@@ -40,8 +40,8 @@ fn generate_lang_literal(
         Ok(x) => x.to_owned(),
         Err(e) => {return Err(e.into());},
     };
-    obj = (&obj).replace("\\\n", "\n");
-    obj = (&obj).replace("\\\t", "\n");
+    obj = (&obj).replace("\\n", "\n");
+    obj = (&obj).replace("\\t", "\t");
     obj = (&obj).replace("\\\'", "\'");
     obj = (&obj).replace("\\\"", "\"");
     obj = (&obj).replace("\\\\", "\\");
@@ -68,8 +68,8 @@ fn generate_typed_literal(
         Ok(x) => x.to_owned(),
         Err(e) => {return Err(e.into());},
     };
-    obj = (&obj).replace("\\\n", "\n");
-    obj = (&obj).replace("\\\t", "\n");
+    obj = (&obj).replace("\\n", "\n");
+    obj = (&obj).replace("\\t", "\n");
     obj = (&obj).replace("\\\'", "\'");
     obj = (&obj).replace("\\\"", "\"");
     obj = (&obj).replace("\\\\", "\\");
